@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
+import Image from 'next/image'
 import {
   Activity as ActivityIcon,
   ArrowDownLeft,
@@ -291,7 +292,12 @@ export function WarmRouteApp() {
 
         <main className="content-area">
           {section === 'overview' ? <>
-            <PageTitle eyebrow="BENGALURU · WINTER RELIEF NETWORK" title={`Good morning, ${role === 'Volunteer' ? 'Ananya' : role === 'Shelter' ? 'Asha' : 'Seva'}`} description={role === 'Volunteer' ? 'Your next delivery is the difference between a cold night and a warm one.' : role === 'Shelter' ? 'Keep your shelter requests up to date and follow every incoming delivery.' : 'A clear view of your winter inventory, urgent needs, and deliveries in motion.'} action={role === 'Volunteer' ? <button className="button button-primary" onClick={() => openSection('volunteer')}><HandHeart size={15} />Find a delivery</button> : role === 'Shelter' ? <button className="button button-primary" onClick={() => { openSection('requests'); setRequestFormOpen(true) }}><Plus size={15} />Create a request</button> : <button className="button button-primary" onClick={() => { openSection('inventory'); setInventoryFormOpen(true) }}><Plus size={15} />Add donation</button>} />
+            <section className="overview-hero">
+              <div className="overview-hero-copy">
+                <PageTitle eyebrow="BENGALURU · WINTER RELIEF NETWORK" title={`Good morning, ${role === 'Volunteer' ? 'Ananya' : role === 'Shelter' ? 'Asha' : 'Seva'}`} description={role === 'Volunteer' ? 'Your next delivery is the difference between a cold night and a warm one.' : role === 'Shelter' ? 'Keep your shelter requests up to date and follow every incoming delivery.' : 'A clear view of your winter inventory, urgent needs, and deliveries in motion.'} action={role === 'Volunteer' ? <button className="button button-primary" onClick={() => openSection('volunteer')}><HandHeart size={15} />Find a delivery</button> : role === 'Shelter' ? <button className="button button-primary" onClick={() => { openSection('requests'); setRequestFormOpen(true) }}><Plus size={15} />Create a request</button> : <button className="button button-primary" onClick={() => { openSection('inventory'); setInventoryFormOpen(true) }}><Plus size={15} />Add donation</button>} />
+              </div>
+              <Image src="/images/warmroute-winter-relief.png" alt="Volunteers organizing blankets and winter jackets for local shelters" width={768} height={512} priority className="overview-hero-image" />
+            </section>
             <div className="metrics-grid">
               <MetricCard label="Items donated" value={formatNumber(totalStock)} detail="Across 3 donation centres" icon={Boxes} trend="12%" />
               <MetricCard label="Available to allocate" value={formatNumber(availableStock)} detail={`${donations.reduce((sum, d) => sum + d.reserved, 0)} reserved for delivery`} icon={PackageCheck} />
