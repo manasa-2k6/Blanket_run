@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import dynamic from 'next/dynamic'
 import {
   Activity as ActivityIcon,
   ArrowDownLeft,
@@ -56,6 +57,8 @@ const sectionIcons: Record<string, typeof LayoutDashboard> = {
   truck: Truck,
   activity: ActivityIcon,
 }
+
+const WarmRouteMap = dynamic(() => import('@/components/warmroute-map').then((module) => module.WarmRouteMap), { ssr: false })
 
 const urgencyRank: Record<Urgency, number> = { Critical: 0, High: 1, Normal: 2 }
 
@@ -123,6 +126,7 @@ export function WarmRouteApp() {
   const [toast, setToast] = useState('')
   const [search, setSearch] = useState('')
   const [activityFilter, setActivityFilter] = useState('All activity')
+  const [selectedRequestId, setSelectedRequestId] = useState(initialRequests[0]?.id ?? '')
 
   const totalStock = donations.reduce((sum, donation) => sum + donation.onHand, 0)
   const availableStock = donations.reduce((sum, donation) => sum + donation.onHand - donation.reserved, 0)
@@ -315,6 +319,7 @@ export function WarmRouteApp() {
             <PageTitle eyebrow="SHELTER NEEDS" title="Shelter requests" description="Understand what’s needed, where, and how urgently it’s needed." action={<button className="button button-primary" onClick={() => setRequestFormOpen((open) => !open)}><Plus size={16} />New request</button>} />
             <div className="request-summary"><div><span>Open requests</span><strong>{openRequests.length}</strong></div><div><span>Critical</span><strong className="summary-urgent">{urgentRequests}</strong></div><div><span>Units still needed</span><strong>{formatNumber(openRequests.reduce((sum, request) => sum + request.quantity - request.fulfilled, 0))}</strong></div></div>
             {requestFormOpen ? <form className="inline-form" onSubmit={submitRequest}><div className="inline-form-heading"><div><strong>Create a shelter request</strong><span>Urgency determines the order of allocation recommendations.</span></div><button type="button" className="icon-button" aria-label="Close form" onClick={() => setRequestFormOpen(false)}><X size={16} /></button></div><div className="form-grid"><FormField label="Shelter"><input name="shelter" required placeholder="Shelter or relief centre" /></FormField><FormField label="Location"><input name="location" required placeholder="Area, city" defaultValue="Bengaluru" /></FormField><FormField label="Item"><select name="item">{itemTypes.map((item) => <option key={item}>{item}</option>)}</select></FormField><FormField label="Quantity"><input name="quantity" type="number" required min="1" max="5000" defaultValue="10" /></FormField><FormField label="Urgency"><select name="urgency"><option>Normal</option><option>High</option><option>Critical</option></select></FormField><button className="button button-primary form-submit" type="submit">Submit request</button></div></form> : null}
+            <WarmRouteMap mode="requests" requests={requests} selectedId={selectedRequestId} onSelect={setSelectedRequestId} />
             <div className="panel table-panel"><TableToolbar search={search} setSearch={setSearch} placeholder="Search shelter, item or location" /><div className="table-wrap"><table><thead><tr><th>REQUEST</th><th>ITEM</th><th>REQUESTED</th><th>FULFILLED</th><th>URGENCY</th><th>STATUS</th><th>CREATED</th></tr></thead><tbody>{filteredRequests.map((request) => { const left = request.quantity - request.fulfilled; const fulfilled = left <= 0; return <tr key={request.id}><td><div className="table-primary">{request.shelter}<small>{request.id} · {request.location}</small></div></td><td>{request.item}</td><td>{request.quantity}</td><td><strong>{request.fulfilled}</strong><small className="reserved-note">{request.allocated} allocated</small></td><td><span className={urgencyClass(request.urgency)}>{request.urgency}</span></td><td><span className={`request-status ${fulfilled ? 'complete' : request.allocated ? 'in-progress' : ''}`}><i />{fulfilled ? 'Fulfilled' : request.allocated ? 'In progress' : 'Open'}</span></td><td className="muted-cell">{request.created}</td></tr> })}</tbody></table>{filteredRequests.length === 0 ? <EmptyState title="No matching requests" detail="Try another search, or create a request." /> : null}</div><div className="table-footer">Prioritisation is deterministic: Critical → High → Normal <span>Quantities update as demo deliveries complete</span></div></div>
           </> : null}
 
@@ -337,6 +342,7 @@ export function WarmRouteApp() {
           {section === 'deliveries' ? <>
             <PageTitle eyebrow="LAST MILE, MADE VISIBLE" title="Delivery tracking" description="Follow each winter supply handoff from assignment through delivery." />
             <div className="delivery-summary"><div><span>Pending</span><strong>{deliveries.filter((d) => d.status === 'Pending').length}</strong></div><div><span>Assigned</span><strong>{deliveries.filter((d) => d.status === 'Assigned').length}</strong></div><div><span>Picked up</span><strong>{deliveries.filter((d) => d.status === 'Picked Up').length}</strong></div><div><span>Delivered</span><strong>{completedDeliveries}</strong></div></div>
+            <WarmRouteMap mode="tracking" deliveries={deliveries} requests={requests} />
             <div className="delivery-board">{deliveries.map((delivery) => <article className="delivery-card" key={delivery.id}><div className="delivery-card-top"><span className="task-ref">{delivery.id} · {delivery.requestId}</span><span className={statusClass(delivery.status)}><i />{delivery.status}</span></div><h3>{delivery.quantity} {delivery.item.toLowerCase()}</h3><div className="delivery-route"><div><span className="route-node pickup-node" /><p><small>PICKUP</small><strong>{delivery.centre}</strong><span>{delivery.location}</span></p></div><div className="route-line" /><div><span className="route-node drop-node" /><p><small>DROP-OFF</small><strong>{delivery.shelter}</strong><span>{requests.find((request) => request.id === delivery.requestId)?.location ?? 'Bengaluru'}</span></p></div></div><div className="delivery-card-footer"><span className="volunteer-name"><span className="mini-avatar">{delivery.volunteer ? delivery.volunteer.slice(0,1) : '—'}</span>{delivery.volunteer ?? 'Volunteer unassigned'}</span>{delivery.status === 'Pending' ? <button className="button button-outline button-small" onClick={() => { openSection('volunteer'); notify('Switch to the Volunteer role to claim this task') }}>Needs volunteer <ArrowRight size={13} /></button> : delivery.status !== 'Delivered' ? <button className="button button-primary button-small" onClick={() => advanceDelivery(delivery.id)}>{delivery.status === 'Assigned' ? 'Mark picked up' : 'Mark delivered'}<ArrowRight size={13} /></button> : <span className="delivered-confirm"><CheckCircle2 size={15} />Complete</span>}</div></article>)}</div>
             {deliveries.length === 0 ? <div className="panel"><EmptyState title="No deliveries yet" detail="Run allocation after adding requests and inventory." /></div> : null}
           </> : null}
